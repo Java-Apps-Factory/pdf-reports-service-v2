@@ -1,0 +1,65 @@
+spring:
+  application:
+    name: orchestration-service
+  datasource:
+    url: ${DB2_URL:jdbc:db2://localhost:50000/ORCH}
+    username: ${DB2_USER:db2inst1}
+    password: ${DB2_PASSWORD:}
+    driver-class-name: com.ibm.db2.jcc.DB2Driver
+
+ibm:
+  mq:
+    queue-manager: ${MQ_QMGR:QM1}
+    channel: ${MQ_CHANNEL:DEV.APP.SVRCONN}
+    conn-name: ${MQ_CONN_NAME:localhost(1414)}
+    user: ${MQ_USER:app}
+    password: ${MQ_PASSWORD:}
+
+reporting:
+  run:
+    allow-same-day-rerun: false
+    zone: America/New_York
+    parallelism: 4
+  delivery:
+    max-message-bytes: 4000000
+    ack-timeout: 4h
+    max-attempts: 5
+  jms:
+    trigger-queue: ORCH.RPT.TRIGGER
+    generate-selector: "jobType IN ('EXCEPTION_REPORT')"   # add each new report's jobType here
+    retry-selector: "jobType = 'REPORT_RETRY'"
+    report-queue: ORCH.RPT.REPORT.OUT
+    ack-queue: ORCH.RPT.REPORT.ACK
+  exception:
+    resolution:
+      case-item-table: ORD.CASE_ITEM
+      resolved-case-item-statuses: [COMPLETED]
+      settle-window: 15m
+      chunk-size: 500
+    code-section-order: []                 # unlisted sections go last, alphabetically
+    labels:
+      default-labels:                       # every key required
+        title: "Exception Report"
+        court-type: "Court Type"
+        fips: "FIPS"
+        report-date: "Report date"
+        version: "Version"
+        total: "Open exceptions"
+        summary-section: "Code section"
+        summary-count: "Exceptions"
+        section-heading: "Code section: {code} ({count})"
+        order-id: "Order ID"
+        case-item-id: "Case Item ID"
+        subsystem: "Subsystem"
+        error-code: "Error Code"
+        message: "Message"
+        correlation-id: "Correlation ID"
+        page: "Page {page} of {pages}"
+        generated: "Generated"
+      court-types:                          # key = COURT_TYPE_CODE exactly; only labels that differ
+        "[G]":
+          title: "General District Court Exception Report"
+        "[J]":
+          title: "Juvenile and Domestic Relations District Court Exception Report"
+        "[C]":
+          title: "Circuit Court Exception Report"
