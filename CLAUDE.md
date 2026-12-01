@@ -27,11 +27,13 @@ The specs are the source of truth. If code and spec disagree, stop and ask; neve
 
 All placeholders above are filled with these values in the specs. Search for `{{` to find any left. If one is still unfilled when you need it, ask; don't invent a value.
 
-## Decisions made during setup (2026-12-01)
+## Decisions made during setup and implementation (2026-12-01)
 - There was no existing orchestration service, so a minimal Spring Boot 2.7.18 host app was scaffolded: `pom.xml` plus `com.acme.orchestration.OrchestrationApplication` (outside `reporting`, not one of the 25 classes). JMS `ConnectionFactory` comes from the MQ starter's auto-configuration. No formatter or static-analysis tools exist; none are added.
 - `ExceptionReportProperties` has a third nested holder class, `LabelSettings` (`default-labels` + `court-types`), so the `reporting.exception.labels.*` keys in design §12 bind unchanged.
 - No Flyway/Liquibase: the DDL goes to `src/main/resources/db/reporting/V1__orch_exc_schema.sql`.
 - Build with JDK 11 (`JAVA_HOME=$(/usr/libexec/java_home -v 11)`).
+- `GROUP_ATTRIBUTES` (`VARCHAR(500)`) goes through `DbText.truncateUtf8` like every other text column; `ReportFile` does not reject attributes whose encoded `k1=v1;k2=v2` form exceeds 500 bytes. Today the exception report writes about 30 bytes. Revisit if a report needs long group attributes.
+- `AckListener` treats any `ackStatus` other than `SUCCESS` (including a missing one) as a failure: the delivery becomes `NACKED` and the retry job resends it. The worst case is one extra resend, which the Report App replaces by `reportId`/version.
 
 ## Stack (fixed: do not upgrade or add frameworks)
 - Java **11** (language level 11: `var`, `List.of`, `List.copyOf`; no records, no text blocks, no `switch` expressions)
