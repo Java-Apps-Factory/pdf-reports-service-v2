@@ -34,10 +34,12 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.jms.annotation.JmsListener;
 import org.springframework.jms.config.DefaultJmsListenerContainerFactory;
 import org.springframework.jms.core.JmsTemplate;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 @SpringBootTest(classes = {OrchestrationApplication.class, ReportSenderIT.TestListeners.class})
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class ReportSenderIT {
 
     private static final LocalDate DAY = LocalDate.of(2026, 11, 21);
@@ -91,7 +93,8 @@ class ReportSenderIT {
         assertThat(message.getJMSDeliveryMode()).isEqualTo(DeliveryMode.PERSISTENT);
         assertThat(message.getJMSCorrelationID()).isEqualTo("EXCEPTION-2026-11-21-C-51059-1-1");
         // MQ reports the reply-to queue with its queue manager: queue://QM1/DEV.QUEUE.3
-        assertThat(((Queue) message.getJMSReplyTo()).getQueueName()).isEqualTo("queue://QM1/" + MqTestSupport.ACK_QUEUE);
+        assertThat(((Queue) message.getJMSReplyTo()).getQueueName())
+                .isEqualTo("queue://QM1/" + MqTestSupport.ACK_QUEUE);
         assertThat(message.getStringProperty("reportType")).isEqualTo("EXCEPTION");
         assertThat(message.getStringProperty("reportId")).isEqualTo("EXCEPTION-2026-11-21-C-51059");
         assertThat(message.getIntProperty("reportVersion")).isEqualTo(1);

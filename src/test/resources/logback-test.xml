@@ -6,6 +6,7 @@
     </appender>
     <logger name="org.testcontainers" level="INFO"/>
     <logger name="tc" level="INFO"/>
+    <logger name="com.acme.orchestration.reporting" level="INFO"/>
     <root level="WARN">
         <appender-ref ref="CONSOLE"/>
     </root>

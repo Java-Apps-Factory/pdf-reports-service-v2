@@ -1,6 +1,8 @@
 package com.acme.orchestration.reporting.support;
 
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -39,14 +41,21 @@ public final class MqTestSupport {
 
     /** Points {@code ibm.mq.*} and the reporting queues at the container. */
     public static void register(DynamicPropertyRegistry registry) {
+        springProperties().forEach((key, value) -> registry.add(key, () -> value));
+    }
+
+    /** The same properties as a map, e.g. for a second application context started by a test. */
+    public static Map<String, String> springProperties() {
         GenericContainer<?> mq = container();
-        registry.add("ibm.mq.queue-manager", () -> "QM1");
-        registry.add("ibm.mq.channel", () -> "DEV.APP.SVRCONN");
-        registry.add("ibm.mq.conn-name", () -> mq.getHost() + "(" + mq.getMappedPort(PORT) + ")");
-        registry.add("ibm.mq.user", () -> "app");
-        registry.add("ibm.mq.password", () -> APP_PASSWORD);
-        registry.add("reporting.jms.trigger-queue", () -> TRIGGER_QUEUE);
-        registry.add("reporting.jms.report-queue", () -> REPORT_QUEUE);
-        registry.add("reporting.jms.ack-queue", () -> ACK_QUEUE);
+        var properties = new LinkedHashMap<String, String>();
+        properties.put("ibm.mq.queue-manager", "QM1");
+        properties.put("ibm.mq.channel", "DEV.APP.SVRCONN");
+        properties.put("ibm.mq.conn-name", mq.getHost() + "(" + mq.getMappedPort(PORT) + ")");
+        properties.put("ibm.mq.user", "app");
+        properties.put("ibm.mq.password", APP_PASSWORD);
+        properties.put("reporting.jms.trigger-queue", TRIGGER_QUEUE);
+        properties.put("reporting.jms.report-queue", REPORT_QUEUE);
+        properties.put("reporting.jms.ack-queue", ACK_QUEUE);
+        return properties;
     }
 }

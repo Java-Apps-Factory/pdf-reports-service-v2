@@ -36,8 +36,6 @@ class ExceptionReportPdfBuilder {
 
     private static final Logger log = LoggerFactory.getLogger(ExceptionReportPdfBuilder.class);
 
-    static final String REPORT_TYPE = "EXCEPTION";
-
     private static final Font TITLE_FONT = FontFactory.getFont(FontFactory.HELVETICA, 12, Font.BOLD);
     private static final Font BODY_FONT = FontFactory.getFont(FontFactory.HELVETICA, 9);
     private static final Font CELL_FONT = FontFactory.getFont(FontFactory.HELVETICA, 8);
@@ -59,10 +57,11 @@ class ExceptionReportPdfBuilder {
     /** Renders the group as an A4 landscape PDF; a new Document per call keeps the builder thread-safe. */
     byte[] build(ReportGroup group, LocalDate reportDate, int runSeq) {
         String courtTypeCode = group.getCourtTypeCode();
-        String reportId = REPORT_TYPE + "-" + reportDate + "-" + courtTypeCode + "-" + group.getFipsCode();
+        String reportId =
+                ExceptionReport.REPORT_TYPE + "-" + reportDate + "-" + courtTypeCode + "-" + group.getFipsCode();
         if (!properties.hasLabels(courtTypeCode)) {
             log.warn("event={} reportType={} reportId={} courtTypeCode={}", LogEvents.RPT_LAYOUT_DEFAULT,
-                    REPORT_TYPE, reportId, courtTypeCode);
+                    ExceptionReport.REPORT_TYPE, reportId, courtTypeCode);
         }
         Labels labels = properties.labelsFor(courtTypeCode);
         String generated = labels.getGenerated() + " " + ZonedDateTime.now(clock).format(GENERATED_FORMAT);
