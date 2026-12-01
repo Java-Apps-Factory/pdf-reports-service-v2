@@ -1,21 +1,32 @@
 package com.acme.orchestration.reporting.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
+import com.acme.orchestration.reporting.delivery.ReportSender;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneId;
+import java.util.concurrent.Executor;
+import com.acme.orchestration.reporting.delivery.ReportDeliveryRepository;
+import com.ibm.mq.spring.boot.MQConfigurationProperties;
+import javax.jms.ConnectionFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.bind.validation.BindValidationException;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.jms.config.DefaultJmsListenerContainerFactory;
+import org.springframework.jms.core.JmsTemplate;
 
 class ReportingPropertiesTest {
 
     /** Loads the real application.yml, then applies test overrides on top. */
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withInitializer(new ConfigDataApplicationContextInitializer())
-            .withUserConfiguration(ReportingConfig.class);
+            .withUserConfiguration(ReportingConfig.class)
+            .withBean(ConnectionFactory.class, () -> mock(ConnectionFactory.class))
+            .withBean(MQConfigurationProperties.class, MQConfigurationProperties::new)
+            .withBean(ReportDeliveryRepository.class, () -> mock(ReportDeliveryRepository.class));
 
     @Test
     void validYmlBindsEveryField() {
@@ -43,6 +54,19 @@ class ReportingPropertiesTest {
             assertThat(context.getBeanNamesForType(Clock.class)).containsExactly("reportingClock");
             assertThat(context.getBean("reportingClock", Clock.class).getZone())
                     .isEqualTo(ZoneId.of("America/New_York"));
+        });
+    }
+
+    @Test
+    void reportingAddsNoConnectionFactoryJmsTemplateOrExecutorBean() {
+        runner.run(context -> {
+            assertThat(context).hasNotFailed();
+            assertThat(context.getBeanNamesForType(ConnectionFactory.class)).hasSize(1);
+            assertThat(context).doesNotHaveBean(JmsTemplate.class);
+            assertThat(context).doesNotHaveBean(Executor.class);
+            assertThat(context).hasSingleBean(ReportSender.class);
+            assertThat(context.getBeanNamesForType(DefaultJmsListenerContainerFactory.class))
+                    .containsExactlyInAnyOrder("reportTriggerContainerFactory", "reportingAutoAckContainerFactory");
         });
     }
 
@@ -90,6 +114,9 @@ class ReportingPropertiesTest {
     @Test
     void missingZoneFailsStartup() {
         new ApplicationContextRunner().withUserConfiguration(ReportingConfig.class)
+                .withBean(ConnectionFactory.class, () -> mock(ConnectionFactory.class))
+                .withBean(MQConfigurationProperties.class, MQConfigurationProperties::new)
+                .withBean(ReportDeliveryRepository.class, () -> mock(ReportDeliveryRepository.class))
                 .withPropertyValues("reporting.run.parallelism=4", "reporting.jms.trigger-queue=T",
                         "reporting.jms.report-queue=R", "reporting.jms.ack-queue=A")
                 .run(context -> {

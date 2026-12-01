@@ -1,10 +1,14 @@
 package com.acme.orchestration.reporting.exception;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import com.acme.orchestration.reporting.config.ReportingConfig;
 import com.acme.orchestration.reporting.exception.ExceptionReportProperties.Labels;
 import java.time.Duration;
+import com.acme.orchestration.reporting.delivery.ReportDeliveryRepository;
+import com.ibm.mq.spring.boot.MQConfigurationProperties;
+import javax.jms.ConnectionFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.bind.validation.BindValidationException;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
@@ -14,7 +18,10 @@ class ExceptionReportPropertiesTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withInitializer(new ConfigDataApplicationContextInitializer())
-            .withUserConfiguration(ReportingConfig.class);
+            .withUserConfiguration(ReportingConfig.class)
+            .withBean(ConnectionFactory.class, () -> mock(ConnectionFactory.class))
+            .withBean(MQConfigurationProperties.class, MQConfigurationProperties::new)
+            .withBean(ReportDeliveryRepository.class, () -> mock(ReportDeliveryRepository.class));
 
     @Test
     void validYmlBindsEveryField() {
