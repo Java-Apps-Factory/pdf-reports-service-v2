@@ -354,27 +354,29 @@ traceability table with real class and test names. Report failures honestly; don
 
 ## Traceability (Claude fills the Tests column in Phase 7)
 
-| Req | Implemented in | Tests |
+| Req | Implemented in | Tests (filled in Phase 7) |
 |---|---|---|
-| FR-1 | ReportTriggerListener, ReportRunService | |
-| FR-2 | OrderExceptionRepository.findReportable | |
-| FR-3 | ExceptionReport.prepare, OrderExceptionRepository.resolveChunk | |
-| FR-4 | ExceptionGrouper, ExceptionReport.produce | |
-| FR-5 | ExceptionReportPdfBuilder | |
-| FR-6 | ReportSender | |
-| FR-7 | ReportSender, ReportDeliveryRepository.markSizeExceeded | |
-| FR-8 | AckListener, ReportDeliveryRepository | |
-| FR-9 | RetryTriggerListener, DeliveryRetryService | |
-| FR-10 | ReportRunService, ReportDeliveryRepository.upsertForRun/markNotRequired | |
-| FR-11 | ReportTriggerListener, ReportRunService, reportTriggerContainerFactory | |
-| FR-12 | ReportDeliveryRepository.claim, ReportSender | |
-| FR-13 | LogEvents, all services | |
-| FR-14 | ExceptionReportProperties, ExceptionReportPdfBuilder | |
-| FR-15 | ReportDefinition, ReportFile, ReportRunService | |
-| NFR-5/7 | all repositories | |
-| NFR-6/9 | ReportingConfig | |
-| NFR-8 | DbText | |
-| NFR-12 | package structure | |
+| FR-1 | ReportTriggerListener, ReportRunService | ReportTriggerListenerTest (routing, unknown jobType), ReportRunServiceTest.runGuard, ReportRunIT step 1 |
+| FR-2 | OrderExceptionRepository.findReportable | OrderExceptionRepositoryIT.findReportableFiltersAndOrdersAsSpecified, ReportRunIT step 1 (TECHNICAL and guard-resolved rows left out) |
+| FR-3 | ExceptionReport.prepare, OrderExceptionRepository.resolveChunk | OrderExceptionRepositoryIT (resolveChunk: guard conditions, zero, chunk size, statuses), ExceptionReportTest.prepare*, ReportRunServiceTest.prepareFailureIsLoggedAndTheRunCompletes, ReportRunIT step 1 |
+| FR-4 | ExceptionGrouper, ExceptionReport.produce | ExceptionGrouperTest, ExceptionReportTest.produceReturnsOneLazyFilePerCourtTypeAndFips, ReportRunIT step 1 (3 combinations, 3 PDFs) |
+| FR-5 | ExceptionReportPdfBuilder | ExceptionReportPdfBuilderTest (layout, version, sections, 2,000-row header repeat and Page 2 of N, 10,000 rows) |
+| FR-6 | ReportSender | ReportSenderTest.successSendsBytesMessageAndRecordsSentAttempt, ReportSenderIT.sendsPersistentBytesMessageWithAllProperties |
+| FR-7 | ReportSender, ReportDeliveryRepository.markSizeExceeded | ReportSenderTest.oversizedPdfIsMarkedAndNeverSent / pdfAtTheLimitIsSent, ReportDeliveryRepositoryIT.markSizeExceededOnlyFromPendingAndMarkSendFailedOnlyFromSent |
+| FR-8 | AckListener, ReportDeliveryRepository | AckListenerTest, ReportDeliveryRepositoryIT (attempts, markAcked, markNacked), AckAndRetryIT (SUCCESS ack, MQ-style ack) |
+| FR-9 | RetryTriggerListener, DeliveryRetryService | DeliveryRetryServiceTest, ReportDeliveryRepositoryIT (markTimedOut, findRetryCandidates, markFailedPermanent), AckAndRetryIT (NACK resend, FAILED_PERMANENT at 5, TIMED_OUT resend) |
+| FR-10 | ReportRunService, ReportDeliveryRepository.upsertForRun/markNotRequired | ReportRunServiceTest.runGuard, ReportRunRepositoryIT, ReportDeliveryRepositoryIT (upsertForRun cases, markNotRequired), ReportRunIT steps 2 and 3 |
+| FR-11 | ReportTriggerListener, ReportRunService, reportTriggerContainerFactory | ReportRunServiceTest (RESUME/REOPEN rows, propagation tests), ReportTriggerListenerTest.runFailurePropagatesSoTheTriggerRollsBack, ReportSenderIT.reportSendSurvivesRollbackOfTheTransactedTrigger, ReportRunIT step 4, CrashRecoveryIT |
+| FR-12 | ReportDeliveryRepository.claim, ReportSender | ReportDeliveryRepositoryIT.twoConcurrentClaimsOnSameRowAndVersionGiveExactlyOneWinner, ReportSenderTest.lostClaimIsSkipped, ConcurrentClaimIT, CrashRecoveryIT |
+| FR-13 | LogEvents, all services | Log assertions in ReportRunServiceTest, ReportTriggerListenerTest, AckListenerTest, DeliveryRetryServiceTest, ExceptionReportPdfBuilderTest; Phase 7 review: all 12 events used |
+| FR-14 | ExceptionReportProperties, ExceptionReportPdfBuilder | ExceptionReportPropertiesTest, ExceptionReportPdfBuilderTest (G/J/C titles, X default + RPT_LAYOUT_DEFAULT, apostrophe) |
+| FR-15 | ReportDefinition, ReportFile, ReportRunService | ExtensibilityIT (test-only TestReport), ReportFileTest, ReportTriggerListenerTest.duplicate* |
+| NFR-5/7 | all repositories | ReportRunRepositoryIT, ReportDeliveryRepositoryIT, OrderExceptionRepositoryIT; Phase 7 review: SQL identical to design §9, no @Transactional |
+| NFR-6/9 | ReportingConfig | ReportSenderIT (rollback isolation, bean inventory), ReportingPropertiesTest.reportingAddsNoConnectionFactoryJmsTemplateOrExecutorBean |
+| NFR-8 | DbText | DbTextTest, ReportDeliveryRepositoryIT.longTextIsTruncatedNotRejected, ReportRunRepositoryIT.failTruncatesLongErrorText |
+| NFR-2 | ReportRunService (parallel files), ExceptionReportPdfBuilder (large-table mode) | PerformanceSmokeIT: 10,000 exceptions / 600 PDFs in 6.1 s, largest PDF 4,262 bytes, heap growth ~1 MB |
+| NFR-3/4 | conditional updates, UK_RUN, UK_DELIVERY, claim | ConcurrentClaimIT, CrashRecoveryIT, ReportRunIT step 2, ReportDeliveryRepositoryIT |
+| NFR-12 | package structure | ExtensibilityIT; Phase 7 review: no reporting.exception import in core or delivery |
 
 ## Known environment notes
 - The DB2 Testcontainer image is large and takes a few minutes to start. Use a single shared container per test run. It's amd64-only: on Apple Silicon, run integration tests in CI or with emulation.

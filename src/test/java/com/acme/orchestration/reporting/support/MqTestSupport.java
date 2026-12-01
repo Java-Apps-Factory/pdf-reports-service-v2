@@ -44,6 +44,25 @@ public final class MqTestSupport {
         springProperties().forEach((key, value) -> registry.add(key, () -> value));
     }
 
+    /** A plain MQ connection factory for tests that run without a Spring context. */
+    public static javax.jms.ConnectionFactory connectionFactory() {
+        try {
+            GenericContainer<?> mq = container();
+            var factory = new com.ibm.mq.jms.MQConnectionFactory();
+            factory.setQueueManager("QM1");
+            factory.setChannel("DEV.APP.SVRCONN");
+            factory.setHostName(mq.getHost());
+            factory.setPort(mq.getMappedPort(PORT));
+            factory.setTransportType(com.ibm.msg.client.wmq.WMQConstants.WMQ_CM_CLIENT);
+            factory.setStringProperty(com.ibm.msg.client.wmq.WMQConstants.USERID, "app");
+            factory.setStringProperty(com.ibm.msg.client.wmq.WMQConstants.PASSWORD, APP_PASSWORD);
+            factory.setBooleanProperty(com.ibm.msg.client.wmq.WMQConstants.USER_AUTHENTICATION_MQCSP, true);
+            return factory;
+        } catch (javax.jms.JMSException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** The same properties as a map, e.g. for a second application context started by a test. */
     public static Map<String, String> springProperties() {
         GenericContainer<?> mq = container();

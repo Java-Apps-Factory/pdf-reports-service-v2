@@ -28,7 +28,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.ApplicationContext;
 import org.springframework.jms.annotation.JmsListener;
@@ -175,8 +174,10 @@ class ReportSenderIT {
         }
     }
 
-    /** Test only: a transacted trigger listener that sends a report, then fails the first delivery. */
-    @TestConfiguration
+    /**
+     * Test only: a transacted trigger listener that sends a report, then fails the first delivery. Not annotated, so
+     * component scanning in other tests' contexts never picks it up.
+     */
     static class TestListeners {
 
         final AtomicInteger calls = new AtomicInteger();
